@@ -16,6 +16,18 @@
 
 </div>
 
+## Use the same memory on several devices
+
+Run **brainpack setup** on your first computer. Choose a new folder inside your existing private cloud drive or let BrainPack create a private GitHub repository using GitHub CLI. Run **brainpack setup** again on each new computer with the same storage to register it and download shared files automatically. Use **brainpack connect** to require an existing store. No fork is required.
+
+```text
+brainpack exchange
+brainpack devices
+brainpack watch --interval 120
+```
+
+Version 0.2 exchanges selected Markdown and keeps competing edits available for review. Storage contains readable text and earlier revisions. Use a trusted private destination. GitHub mode makes network requests through gh. [Read the device guide](docs/devices.md) before sharing.
+
 ## Give your assistant one link
 
 Copy this request into the assistant you are leaving.
@@ -107,7 +119,7 @@ Some features require manual adaptation. Exact paths per tool: [docs/targets.md]
 └── history/                     imported conversations (redacted) + INDEX.md
 ```
 
-No database, no account, no cloud. Read it, grep it, diff it, review it in a pull request.
+Local use requires no service account. Cloud exchange is optional. Read it, grep it, diff it, review it in a pull request.
 Full format: [docs/vault-format.md](docs/vault-format.md).
 
 ## 🧩 Your vault as an MCP server
@@ -135,7 +147,7 @@ hidden files, rejects anything that looks like a secret, and has a `--read-only`
 - **`--dry-run`** shows the full plan. **`brainpack clean`** removes everything it ever wrote.
 - **MCP credential references.** `${ENV_VAR}` references are translated to each tool's syntax (`${env:X}`, `{env:X}`,
   `env_vars`, `bearer_token_env_var`). `brainpack doctor` fails on literal keys.
-- **Local-only.** No network calls, no telemetry. One dependency (PyYAML).
+- **Local by default.** No telemetry. GitHub exchange uses the network when selected. One Python dependency (PyYAML).
 
 ## 📖 Commands
 
@@ -173,7 +185,6 @@ repo-level rules, skills and MCP config for every teammate's tool. Personal and 
 
 - [ ] PyPI release (`pipx install brainpack`)
 - [ ] More targets: Zed, Continue, Cline, Roo, Kiro, Amp, Aider, JetBrains AI
-- [ ] `brainpack watch`: auto-sync on save
 - [ ] Shareable skill packs: `brainpack add github:user/skill-pack`
 - [ ] Optional encrypted `memory/` (age)
 - [ ] Import from Cursor and Windsurf memories
