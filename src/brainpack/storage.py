@@ -75,22 +75,42 @@ class Folder:
         atomic(path, raw)
 
 
+class MissingRepository(VaultError):
+    """The authenticated user could not find this repository."""
+
+
 def api(endpoint, payload=None):
     cmd = ["gh", "api", "--hostname", "github.com", endpoint]
     if payload is not None:
         cmd.extend(["--method", "POST" if endpoint == "user/repos" else "PUT", "--input", "-"])
     result = subprocess.run(cmd, input=encoded(payload) if payload is not None else b"", capture_output=True, timeout=60, check=False)
     if result.returncode:
+        if payload is None and b"HTTP 404" in result.stderr:
+            raise MissingRepository("GitHub repository or record not found")
         raise VaultError("GitHub request failed. Check gh auth status, repository access and connectivity.")
     return json.loads(result.stdout)
 
 
+def github_path(repo):
+    if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}", repo):
+        raise VaultError("Use a repository name without owner or URL")
+    owner = api("user")["login"]
+    return f"repos/{owner}/{repo}"
+
+
+def storage_exists(config):
+    if "folder" in config:
+        return Path(config["folder"]).exists()
+    try:
+        api(github_path(config["github"]))
+    except MissingRepository:
+        return False
+    return True
+
+
 class GitHub:
     def __init__(self, repo, create):
-        owner = api("user")["login"]
-        if not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9_.-]{0,99}", repo):
-            raise VaultError("Use a repository name without owner or URL")
-        self.base = f"repos/{owner}/{repo}"
+        self.base = github_path(repo)
         if create:
             api("user/repos", {"name": repo, "private": True, "auto_init": True})
         self.require_private()

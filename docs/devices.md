@@ -2,6 +2,14 @@
 
 Each computer has its own local BrainPack vault. A separate private folder or personal GitHub repository carries revisions between them. The public BrainPack project only distributes software. No fork is needed.
 
+## Run setup on every computer
+
+Choose the same storage and give each device a name. On the first device, setup creates the store. On later devices, setup recognizes its marker, registers a new device and creates the shared files and folders locally. Run setup again on a paired machine to refresh without registering a duplicate. Existing local changes participate in conflict detection.
+
+For a new device, wait for the storage folder to arrive first. To prevent a typo creating a second store, use connect instead of setup. Connect can only join an existing store. An unrelated folder, a public repository or a repository without a valid marker cannot be joined.
+
+Run watch on each device where you want continuous updates. It creates new Markdown files and their parent directories as revisions arrive. It does not install a background service or change local assistant settings.
+
 ## Decide what to share
 
 Version 0.2 exchanges identity.md, instructions.md and visible Markdown files under memory, knowledge, skills, commands and agents. Every connected device can read all these files and earlier versions. A basic credential check catches some common patterns. Review your files first. The transport does not provide end to end encryption.
@@ -21,17 +29,17 @@ brainpack setup --folder "C:\Users\Me\OneDrive\MyBrainStore" --device Desktop
 Wait until the cloud client finishes syncing. On the second computer use the local path on that machine.
 
 ```text
-brainpack connect --folder "/Users/me/Cloud/MyBrainStore" --device Laptop
+brainpack setup --folder "/Users/me/Cloud/MyBrainStore" --device Laptop
 brainpack devices
 ```
 
 ## Option 2. A new private GitHub repository
 
-Sign in with GitHub CLI on each device using the same personal account. Check the active account with `gh auth status`. Use a new repository name, without an owner prefix. Setup creates a private repository via GitHub. Connect requires the BrainPack marker and refuses public repositories and forks. Keep the repository private. Changing visibility later can expose all past content.
+Sign in with GitHub CLI on each device using the same personal account. Check the active account with `gh auth status`. Use a new repository name, without an owner prefix. Setup creates a private repository via GitHub if it does not exist. Connect requires the BrainPack marker and refuses public repositories and forks. Keep the repository private. Changing visibility later can expose all past content.
 
 ```text
 brainpack setup --github my-private-brain --device Desktop
-brainpack connect --github my-private-brain --device Laptop
+brainpack setup --github my-private-brain --device Laptop
 ```
 
 Run only the first line on the first device and only the second on the next. GitHub stores ordinary JSON records and their history. BrainPack uses the existing gh login and never needs a token pasted into chat. Allow for GitHub API limits when choosing a polling interval.

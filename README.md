@@ -18,7 +18,7 @@
 
 ## Use the same memory on several devices
 
-Run **brainpack setup** on your first computer. Choose a new folder inside your existing private cloud drive or let BrainPack create a private GitHub repository using GitHub CLI. On your next computer run **brainpack connect** with the same storage. No fork is required.
+Run **brainpack setup** on your first computer. Choose a new folder inside your existing private cloud drive or let BrainPack create a private GitHub repository using GitHub CLI. Run **brainpack setup** again on each new computer with the same storage to register it and download shared files automatically. Use **brainpack connect** to require an existing store. No fork is required.
 
 ```text
 brainpack exchange

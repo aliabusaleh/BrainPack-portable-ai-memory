@@ -92,9 +92,13 @@ def test_github(tmp_path, monkeypatch):
         if endpoint == "user":
             return {"login": "me"}
         if endpoint == "user/repos":
+            assert not info.get("created")
             assert payload == {"name": "personal", "private": True, "auto_init": True}
+            info["created"] = True
             return info
         if endpoint == "repos/me/personal":
+            if not info.get("created"):
+                raise storage.MissingRepository("not created")
             return info
         if endpoint.endswith("/git/trees/HEAD?recursive=1"):
             return {"tree": [{"path": p, "mode": "100644"} for p in objects]}
@@ -108,7 +112,7 @@ def test_github(tmp_path, monkeypatch):
     monkeypatch.setattr(storage, "api", fake)
     a, b = tmp_path / "a", tmp_path / "b"
     assert run(a, "setup", "--github", "personal", "--device", "first", "--yes") == 0
-    assert run(b, "connect", "--github", "personal", "--device", "second", "--yes") == 0
+    assert run(b, "setup", "--github", "personal", "--device", "second", "--yes") == 0
     assert (a / "instructions.md").read_bytes() == (b / "instructions.md").read_bytes()
     info["private"] = False
     assert run(b, "exchange") == 2
@@ -118,3 +122,30 @@ def test_decline(tmp_path, monkeypatch):
     monkeypatch.setattr("builtins.input", lambda _: "n")
     assert run(tmp_path / "a", "setup", "--folder", tmp_path / "cloud", "--device", "new") == 0
     assert not list(tmp_path.iterdir())
+
+
+def test_setup_joins_and_creates_new_paths(pair, tmp_path):
+    a, _, cloud = pair
+    c = tmp_path / "third"
+    note = "knowledge/deep/project.md"
+    (a / note).parent.mkdir()
+    (a / note).write_text("new project")
+    assert run(a, "exchange") == 0
+    assert run(c, "setup", "--folder", cloud, "--device", "mobile", "--yes") == 0
+    assert (c / note).read_text() == "new project"
+    state = c / ".brainpack/devices/device.json"
+    initial = json.loads(state.read_bytes())
+    assert len(initial["devices"]) == 3
+    (c / "memory/new.md").write_text("new note")
+    assert run(c, "setup") == run(a, "exchange") == 0
+    assert json.loads(state.read_bytes())["device"] == initial["device"]
+    assert (a / "memory/new.md").read_text() == "new note"
+    assert run(c, "setup", "--folder", tmp_path / "other") == 2
+
+
+def test_unrelated_folder(tmp_path):
+    folder = tmp_path / "unrelated"
+    folder.mkdir()
+    (folder / "test.txt").write_text("existing work")
+    assert run(tmp_path / "vault", "setup", "--folder", folder, "--device", "new", "--yes") == 2
+    assert [p.name for p in folder.iterdir()] == ["test.txt"]

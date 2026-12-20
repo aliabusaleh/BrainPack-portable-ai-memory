@@ -11,7 +11,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from .redact import RULES
-from .storage import KEY, MAX_BYTES, atomic, check_path, digest, encoded, open_store
+from .storage import KEY, MAX_BYTES, atomic, check_path, digest, encoded, open_store, storage_exists
 from .vault import VaultError, find_vault
 
 AREAS = ("memory", "knowledge", "skills", "commands", "agents")
@@ -185,13 +185,20 @@ def reconcile(root, state, resolution):
 
 
 def setup(args):
-    create = args.cmd == "setup"
     root = Path(args.vault or os.getenv("BRAINPACK_HOME") or "~/.brainpack").expanduser().absolute()
     check_path(root)
     state = root / ".brainpack" / "devices"
     check_path(state)
     if state.exists():
-        raise VaultError("Device already registered. Use brainpack exchange.")
+        if args.cmd != "setup":
+            raise VaultError("Device already registered. Use brainpack exchange.")
+        existing = json.loads((state / "device.json").read_bytes())
+        if ((args.github and args.github != existing.get("github"))
+                or (args.folder and str(Path(args.folder).expanduser().resolve()) != existing.get("folder"))
+                or (args.device and args.device != existing.get("label"))):
+            raise VaultError("This device is paired with another profile. Use a separate --vault.")
+        print("Already registered. Refreshing this vault.")
+        return exchange(root)
     fresh = not (root / "brain.yaml").is_file()
     if fresh and root.exists() and any(root.iterdir()):
         raise VaultError("Choose an empty directory or an existing BrainPack vault")
@@ -220,6 +227,8 @@ def setup(args):
         config["github"] = args.github
     else:
         raise VaultError("Missing storage destination")
+    create = args.cmd == "setup" and not storage_exists(config)
+    print("Creating a new store." if create else "Joining existing storage and downloading shared files.")
     print(f"Vault {root} | Storage {args.github or args.folder} | Device {label}")
     print("Unencrypted. Shares identity.md, instructions.md and Markdown in " + ", ".join(AREAS))
     print("Earlier versions, including deletions, remain in storage. Only use trusted private storage.")
@@ -275,7 +284,7 @@ def run(args):
 
 
 def register(sub):
-    for name, help_text in (("setup", "create private storage"), ("connect", "join existing storage")):
+    for name, help_text in (("setup", "create storage or join an existing BrainPack store"), ("connect", "join existing storage")):
         parser = sub.add_parser(name, help=help_text)
         group = parser.add_mutually_exclusive_group()
         group.add_argument("--folder")
