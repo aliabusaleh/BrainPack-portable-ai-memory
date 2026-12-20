@@ -189,8 +189,9 @@ def build_parser():
     p.add_argument("--vault", help="vault folder (default: $BRAINPACK_HOME, a parent with brain.yaml, or ~/.brainpack)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    from . import pack
+    from . import devices, pack
 
+    devices.register(sub)
     pack.register(sub)
     s = sub.add_parser("init", help="create a vault (optionally importing your current setup)")
     s.add_argument("path", nargs="?", default="~/.brainpack")
@@ -217,6 +218,7 @@ def build_parser():
 
     s = sub.add_parser("serve", help="run the MCP server (stdio) over your vault")
     s.add_argument("--read-only", action="store_true", help="disable the remember tool")
+    s.add_argument("--vault", default=argparse.SUPPRESS)
     s.set_defaults(func=cmd_serve)
 
     sub.add_parser("status", help="summarise the vault").set_defaults(func=cmd_status)
