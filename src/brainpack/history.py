@@ -5,6 +5,7 @@ history/<source>/<YYYY>/<date>-<slug>.md     your messages + the assistant's rep
 """
 from __future__ import annotations
 
+import hashlib
 import json
 import re
 import zipfile
@@ -37,14 +38,16 @@ def _date(v) -> str:
     return str(v)[:10]
 
 
-def write_archive(convs: list[Conversation], out: Path, max_chars: int = 6000) -> int:
+def write_archive(convs: list[Conversation], out: Path, max_chars: int | None = None) -> int:
     out.mkdir(parents=True, exist_ok=True)
     rows = []
     for c in sorted(convs, key=lambda c: c.date, reverse=True):
         if not c.turns:
             continue
         title = redact(c.title or next((t for r, t in c.turns if r == "user"), "")[:80]).replace("\n", " ")
-        path = out / c.date[:4] / f"{c.date}-{slug(title)}-{c.id[:6]}.md"
+        date = c.date if re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", c.date) else "0000-00-00"
+        key = hashlib.sha256(c.id.encode()).hexdigest()[:20]
+        path = out / date[:4] / f"{date}-{slug(title)}-{key}.md"
         path.parent.mkdir(parents=True, exist_ok=True)
         md = [f"# {title}", "", f"- date: {c.date}", f"- id: `{c.id}`"]
         if c.project:
@@ -54,7 +57,7 @@ def write_archive(convs: list[Conversation], out: Path, max_chars: int = 6000) -
         md.append("")
         for role, text in c.turns:
             text = redact(text.strip())
-            if len(text) > max_chars:
+            if max_chars is not None and len(text) > max_chars:
                 text = text[:max_chars] + " …[truncated]"
             md += [f"## {'You' if role == 'user' else 'Assistant'}", "", text, ""]
         path.write_text("\n".join(md), encoding="utf-8")
@@ -107,12 +110,20 @@ def parse_chatgpt(path: Path) -> list[Conversation]:
 
 # ---- Claude.ai data export ----------------------------------------------------------------
 def parse_claude_export(path: Path) -> list[Conversation]:
+    return claude_records(_load_json_from(path, "conversations.json"))
+
+
+def claude_records(records):
     out = []
-    for conv in _load_json_from(path, "conversations.json"):
+    for conv in records:
         c = Conversation(id=str(conv.get("uuid", len(out))), title=conv.get("name") or "", date=_date(conv.get("created_at")))
+        project = conv.get("project_uuid") or conv.get("project_id") or conv.get("project") or ""
+        if isinstance(project, dict):
+            project = project.get("uuid") or project.get("id") or project.get("name") or ""
+        c.project = str(project)
         for m in conv.get("chat_messages", []):
             role = "user" if m.get("sender") == "human" else "assistant"
-            text = m.get("text") or "\n".join(b.get("text", "") for b in m.get("content", []) if b.get("type") == "text")
+            text = m.get("text") or "\n".join(b.get("text", "") for b in _blocks(m.get("content")) if isinstance(b, dict) and b.get("type") == "text")
             if text.strip():
                 c.turns.append((role, text))
         out.append(c)

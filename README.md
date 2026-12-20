@@ -16,6 +16,23 @@
 
 </div>
 
+## Give your assistant one link
+
+Copy this request into the assistant you are leaving.
+
+> Pack my accessible context into HANDOFF.md using https://raw.githubusercontent.com/aliabusaleh/BrainPack-portable-ai-memory/refs/heads/master/PACK.md and, if running locally with BrainPack installed, save a private snapshot of your own supported profile. Report what you could not access.
+
+[Read the assistant guide](PACK.md) or paste its text if the assistant cannot open links. Chat assistants can prepare a handoff from visible context. A local agent with file access can also capture a profile. No account credentials are needed.
+
+```text
+brainpack self-pack claude-code PrivateCopies
+brainpack pack "Claude export.zip" PrivateCopies
+brainpack verify PrivateCopies/SNAPSHOT_ID
+```
+
+Replace SNAPSHOT_ID with the printed directory name. Keep these unencrypted snapshots outside your vault. See [migration and recovery](docs/migration.md) before sharing any files.
+
+
 ---
 
 You spent months teaching your AI how you work: your rules in `CLAUDE.md`, your skills, your sub-agents, your
@@ -72,7 +89,7 @@ Secrets in imported MCP configs become `${ENV_VAR}` references; history is redac
 | **Any MCP client** (Claude Desktop, Zed, LM Studio, …) | `brainpack serve` | via MCP | via MCP | via MCP | — | — |
 
 📄 = no native format in that tool, so brainpack lists it in the context file with the path to read on demand.
-Nothing is lost on any tool. Exact paths per tool: [docs/targets.md](docs/targets.md).
+Some features require manual adaptation. Exact paths per tool: [docs/targets.md](docs/targets.md).
 
 ## 🗂️ The vault: just files
 
@@ -116,7 +133,7 @@ hidden files, rejects anything that looks like a secret, and has a `--read-only`
 - **Tracks what it wrote.** A file is updated or removed only if brainpack created it *and* you haven't edited it since.
 - **Backups** of every file before its first change, in `.brainpack/backups/`.
 - **`--dry-run`** shows the full plan. **`brainpack clean`** removes everything it ever wrote.
-- **No secrets on disk.** `${ENV_VAR}` references are translated to each tool's syntax (`${env:X}`, `{env:X}`,
+- **MCP credential references.** `${ENV_VAR}` references are translated to each tool's syntax (`${env:X}`, `{env:X}`,
   `env_vars`, `bearer_token_env_var`). `brainpack doctor` fails on literal keys.
 - **Local-only.** No network calls, no telemetry. One dependency (PyYAML).
 

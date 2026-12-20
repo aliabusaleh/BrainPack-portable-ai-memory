@@ -38,7 +38,7 @@ Issues = "https://github.com/aliabusaleh/BrainPack-portable-ai-memory/issues"
 packages = ["src/brainpack"]
 
 [tool.hatch.build.targets.sdist]
-include = ["src", "tests", "README.md", "LICENSE", "docs"]
+include = ["src", "tests", "README.md", "PACK.md", "LICENSE", "docs"]
 
 [tool.ruff]
 line-length = 140

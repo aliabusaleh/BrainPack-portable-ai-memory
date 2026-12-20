@@ -189,6 +189,9 @@ def build_parser():
     p.add_argument("--vault", help="vault folder (default: $BRAINPACK_HOME, a parent with brain.yaml, or ~/.brainpack)")
     sub = p.add_subparsers(dest="cmd", required=True)
 
+    from . import pack
+
+    pack.register(sub)
     s = sub.add_parser("init", help="create a vault (optionally importing your current setup)")
     s.add_argument("path", nargs="?", default="~/.brainpack")
     s.add_argument("--from", dest="import_from", action="append", choices=list(importers.SOURCES), help="import from a tool (repeatable)")
