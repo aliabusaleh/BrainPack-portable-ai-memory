@@ -86,7 +86,7 @@ class Engine:
     def __init__(self, vault_root: Path, dry_run: bool = False, force: bool = False):
         self.state_dir = vault_root / ".brainpack"
         self.state_file = self.state_dir / "state.json"
-        self.state = json.loads(self.state_file.read_text()) if self.state_file.exists() else {}
+        self.state = json.loads(self.state_file.read_text(encoding="utf-8")) if self.state_file.exists() else {}
         self.dry_run, self.force = dry_run, force
         self.backup_dir = self.state_dir / "backups" / time.strftime("%Y%m%d-%H%M%S")
 
@@ -186,7 +186,7 @@ class Engine:
             else:
                 self.state.pop(key, None)
             self.state_dir.mkdir(parents=True, exist_ok=True)
-            self.state_file.write_text(json.dumps(self.state, indent=1, sort_keys=True))
+            self.state_file.write_text(json.dumps(self.state, indent=1, sort_keys=True), encoding="utf-8")
         return res
 
     def _file(self, op: FileOp, prev, new, res: Result):
@@ -227,7 +227,7 @@ class Engine:
         p = op.path
         sp = str(p)
         try:
-            data = json.loads(p.read_text(encoding="utf-8")) if p.exists() and p.read_text().strip() else {}
+            data = json.loads(p.read_text(encoding="utf-8")) if p.exists() and p.read_text(encoding="utf-8").strip() else {}
         except json.JSONDecodeError:
             res.changes.append(Change("skip", p, "not valid JSON (comments?) — add servers by hand, see `brainpack show mcp`"))
             return

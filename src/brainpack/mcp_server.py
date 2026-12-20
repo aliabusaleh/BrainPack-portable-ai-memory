@@ -166,7 +166,12 @@ class Server:
         except Exception as e:  # noqa: BLE001 — never crash the server
             return _err(mid, -32603, str(e))
 
-    def run(self, stdin=sys.stdin, stdout=sys.stdout):
+    def run(self, stdin=None, stdout=None):
+        if stdin is None:  # MCP is UTF-8 on every OS (Windows pipes default to cp1252)
+            stdin, stdout = sys.stdin, sys.stdout
+            for s in (stdin, stdout):
+                if hasattr(s, "reconfigure"):
+                    s.reconfigure(encoding="utf-8", newline="\n" if s is stdout else None)
         for line in stdin:
             line = line.strip()
             if not line:

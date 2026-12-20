@@ -40,7 +40,7 @@ def cmd_init(a):
         (dest / "gitignore.txt").rename(dest / ".gitignore")
         if dest != Path.home() / ".brainpack":  # point the bundled MCP server at this vault
             mcp = dest / "mcp.yaml"
-            mcp.write_text(mcp.read_text().replace("args: [serve]", f'args: [serve, --vault, "{dest}"]'), encoding="utf-8")
+            mcp.write_text(mcp.read_text(encoding="utf-8").replace("args: [serve]", "args: [serve, --vault, '" + str(dest).replace("'", "''") + "']"), encoding="utf-8")
         print(f"{c('✓', 32)} created vault at {c(_home(dest), 1)}")
         if shutil.which("git") and not (dest / ".git").exists():
             subprocess.run(["git", "init", "-q", str(dest)], check=False)
@@ -228,7 +228,16 @@ def build_parser():
     return p
 
 
+def _safe_console():
+    """Legacy consoles and pipes on Windows use cp1252: never crash on ✓ or non-Latin text."""
+    for stream in (sys.stdout, sys.stderr):
+        enc = (getattr(stream, "encoding", None) or "ascii").lower()
+        if "utf" not in enc and hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
+
+
 def main(argv=None) -> int:
+    _safe_console()
     args = build_parser().parse_args(argv)
     try:
         return args.func(args) or 0

@@ -177,3 +177,21 @@ def test_mcp_server_protocol(home):
     assert resp[5]["result"]["isError"] is True
     assert resp[6]["error"]["code"] == -32601
     assert len(resp) == 6  # the notification got no response
+
+
+def test_cli_survives_legacy_windows_console(home, monkeypatch):
+    out = io.TextIOWrapper(io.BytesIO(), encoding="cp1252")
+    monkeypatch.setattr("sys.stdout", out)
+    assert run("init") == 0  # prints ✓ — must not raise UnicodeEncodeError
+    assert run("doctor") == 0
+
+
+def test_mcp_server_speaks_utf8(home):
+    run("init")
+    srv = Server(home / ".brainpack")
+    req = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",
+           "params": {"name": "remember", "arguments": {"kind": "fact", "text": "يتحدث العربية · 日本語 ✓"}}}
+    out = io.StringIO()
+    srv.run(io.StringIO(json.dumps(req, ensure_ascii=False) + "\n"), out)
+    assert json.loads(out.getvalue())["result"]["isError"] is False
+    assert "日本語" in (home / ".brainpack" / "memory" / "facts.md").read_text(encoding="utf-8")
